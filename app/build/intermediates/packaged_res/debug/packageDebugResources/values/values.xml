@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Arogya Nidhi</string>
+    <string name="gcm_defaultSenderId" translatable="false">799080112822</string>
+    <string name="google_api_key" translatable="false">AIzaSyCuW9Ct1IWrZgWXFrQLUV3p8XJpezwtPZ8</string>
+    <string name="google_app_id" translatable="false">1:799080112822:android:eb1d6e806198b9f55dfc17</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyCuW9Ct1IWrZgWXFrQLUV3p8XJpezwtPZ8</string>
+    <string name="google_storage_bucket" translatable="false">aroghyanidhi.firebasestorage.app</string>
+    <string name="project_id" translatable="false">aroghyanidhi</string>
+</resources>

@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.arogyanidhi.app-mergeDebugResources-57:/values-v16/values-v16.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\YAJNESH\\.gradle\\caches\\transforms-4\\ed50a085e6e9052c3f3f6051c5bdaaf4\\transformed\\core-1.12.0\\res\\values-v16\\values-v16.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "65",
+                        "endOffsets": "116"
+                    }
+                }
+            ]
+        }
+    ]
+}

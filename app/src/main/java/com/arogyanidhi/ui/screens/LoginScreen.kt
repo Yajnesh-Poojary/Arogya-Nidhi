@@ -113,7 +113,19 @@ fun LoginScreen(authViewModel: AuthViewModel) {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        // Forgot Password — only shown in sign-in mode
+        AnimatedVisibility(visible = !isSignUpMode) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                TextButton(onClick = { authViewModel.forgotPassword(email) }) {
+                    Text(
+                        text = "Forgot Password?",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         // Error Message
         AnimatedVisibility(visible = uiState.errorMessage != null) {
@@ -132,7 +144,24 @@ fun LoginScreen(authViewModel: AuthViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        // Password Reset Success Message
+        AnimatedVisibility(visible = uiState.resetEmailSent) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Password reset email sent! Check your inbox.",
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Sign In / Sign Up Button
         Button(

@@ -10,7 +10,9 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val isLoggedIn: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** True after a password-reset email was sent successfully. */
+    val resetEmailSent: Boolean = false
 )
 
 class AuthViewModel : ViewModel() {
@@ -56,12 +58,44 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Sends a password-reset email. Shows an error if the [email] field is blank
+     * (the user hasn't typed anything yet).
+     */
+    fun forgotPassword(email: String) {
+        if (email.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Please enter your email address first."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                resetEmailSent = false
+            )
+            val result = authRepository.sendPasswordResetEmail(email)
+            result.fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(isLoading = false, resetEmailSent = true)
+                },
+                onFailure = { e ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = e.message ?: "Failed to send reset email"
+                    )
+                }
+            )
+        }
+    }
+
     fun signOut() {
         authRepository.signOut()
         _uiState.value = AuthUiState(isLoggedIn = false)
     }
 
     fun clearError() {
-        _uiState.value = _uiState.value.copy(errorMessage = null)
+        _uiState.value = _uiState.value.copy(errorMessage = null, resetEmailSent = false)
     }
 }

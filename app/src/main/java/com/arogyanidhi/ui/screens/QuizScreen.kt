@@ -1,6 +1,7 @@
 package com.arogyanidhi.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,7 +18,7 @@ import com.arogyanidhi.domain.FamilyDetails
 @Composable
 fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogout: () -> Unit = {}) {
     var step by remember { mutableStateOf(0) }
-    
+
     var incomeStr by remember { mutableStateOf("") }
     var isBpl by remember { mutableStateOf(false) }
     var occupation by remember { mutableStateOf("") }
@@ -26,15 +27,33 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
 
     val totalSteps = 5
 
+    // Per-step validation: determines whether the Next / Show Results button is enabled
+    val isNextEnabled = when (step) {
+        0 -> incomeStr.isNotBlank() && incomeStr.toIntOrNull() != null && (incomeStr.toIntOrNull() ?: -1) >= 0
+        2 -> occupation.isNotBlank()
+        else -> true
+    }
+
+    // Whether the income field has an invalid (non-numeric) value typed
+    val incomeHasError = step == 0 && incomeStr.isNotBlank() && incomeStr.toIntOrNull() == null
+
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Find Your Health Schemes", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Find Your Health Schemes",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
             IconButton(onClick = onLogout) {
-                Icon(Icons.Default.ExitToApp, contentDescription = "Logout", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    Icons.Default.ExitToApp,
+                    contentDescription = "Logout",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -43,24 +62,45 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.primary
         )
+        Text(
+            text = "Step ${step + 1} of $totalSteps",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.End).padding(top = 4.dp)
+        )
         Spacer(modifier = Modifier.height(24.dp))
 
         AnimatedContent(targetState = step, label = "stepper") { currentStep ->
             Column(modifier = Modifier.fillMaxWidth()) {
                 when (currentStep) {
                     0 -> {
-                        Text("What is your family's annual income (in ₹)?", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "What is your family's annual income (in ₹)?",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         OutlinedTextField(
                             value = incomeStr,
                             onValueChange = { incomeStr = it },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            isError = incomeHasError,
+                            supportingText = {
+                                AnimatedVisibility(visible = incomeHasError) {
+                                    Text(
+                                        "Please enter a valid number",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         )
                     }
                     1 -> {
-                        Text("Do you have a BPL (Below Poverty Line) card?", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Do you have a BPL (Below Poverty Line) card?",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = isBpl, onClick = { isBpl = true })
@@ -71,17 +111,32 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
                         }
                     }
                     2 -> {
-                        Text("What is the primary occupation of the breadwinner?", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "What is the primary occupation of the breadwinner?",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         OutlinedTextField(
                             value = occupation,
                             onValueChange = { occupation = it },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            isError = occupation.isBlank(),
+                            supportingText = {
+                                AnimatedVisibility(visible = occupation.isBlank()) {
+                                    Text(
+                                        "Occupation is required",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         )
                     }
                     3 -> {
-                        Text("How many members are in your family?", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "How many members are in your family?",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         OutlinedTextField(
                             value = familySizeStr,
@@ -92,7 +147,10 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
                         )
                     }
                     4 -> {
-                        Text("Is there any senior citizen (above 60 years) in the family?", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Is there any senior citizen (above 60 years) in the family?",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = hasSeniorCitizen, onClick = { hasSeniorCitizen = true })
@@ -116,21 +174,24 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
                 Spacer(modifier = Modifier.width(8.dp))
             }
 
-            Button(onClick = {
-                if (step < totalSteps - 1) {
-                    step++
-                } else {
-                    val details = FamilyDetails(
-                        annualIncome = incomeStr.toIntOrNull() ?: 0,
-                        isBpl = isBpl,
-                        occupation = occupation.ifEmpty { "Unemployed" },
-                        familySize = familySizeStr.toIntOrNull() ?: 1,
-                        hasSeniorCitizen = hasSeniorCitizen
-                    )
-                    viewModel.submitQuiz(details)
-                    onNavigateToResult()
-                }
-            }) {
+            Button(
+                onClick = {
+                    if (step < totalSteps - 1) {
+                        step++
+                    } else {
+                        val details = FamilyDetails(
+                            annualIncome = incomeStr.toIntOrNull() ?: 0,
+                            isBpl = isBpl,
+                            occupation = occupation.ifEmpty { "Unemployed" },
+                            familySize = familySizeStr.toIntOrNull() ?: 1,
+                            hasSeniorCitizen = hasSeniorCitizen
+                        )
+                        viewModel.submitQuiz(details)
+                        onNavigateToResult()
+                    }
+                },
+                enabled = isNextEnabled
+            ) {
                 Text(if (step == totalSteps - 1) "Show Results" else "Next")
             }
         }

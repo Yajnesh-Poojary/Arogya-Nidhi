@@ -1,5 +1,7 @@
 package com.arogyanidhi.network
 
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
@@ -36,9 +38,19 @@ interface GroqApiService {
 object RetrofitInstance {
     private const val BASE_URL = "https://api.groq.com/"
 
+    /** Logs request/response bodies in Logcat (debug builds). */
+    private val loggingInterceptor = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BODY
+    }
+
+    private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(loggingInterceptor)
+        .build()
+
     val api: GroqApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(GroqApiService::class.java)

@@ -25,8 +25,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hospitals = MutableStateFlow<List<Hospital>>(emptyList())
     val hospitals: StateFlow<List<Hospital>> = _hospitals.asStateFlow()
 
-    private val _aiSummary = MutableStateFlow<String>("Loading explanation...")
+    private val _aiSummary = MutableStateFlow<String>("Generating explanation...")
     val aiSummary: StateFlow<String> = _aiSummary.asStateFlow()
+
+    /** True while scheme/document fetch is in progress (shows spinner in ResultScreen). */
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    /** True while hospital search is in progress (shows spinner in HospitalListScreen). */
+    private val _isHospitalLoading = MutableStateFlow(false)
+    val isHospitalLoading: StateFlow<Boolean> = _isHospitalLoading.asStateFlow()
+
+    /** Non-null when a Firestore or network error occurs. */
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
     // Replace with your Groq API Key
     private val groqApiKey = "YOUR_GROQ_API_KEY"
@@ -40,43 +52,61 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun submitQuiz(details: FamilyDetails) {
         viewModelScope.launch {
-            val allSchemes = repository.getAllSchemes()
-            val eligible = engine.evaluateEligibility(details, allSchemes)
-            _eligibleSchemes.value = eligible
+            _isLoading.value = true
+            _errorMessage.value = null
+            _eligibleSchemes.value = emptyList()
+            _documents.value = emptyList()
+            _aiSummary.value = "Generating explanation..."
 
-            if (eligible.isNotEmpty()) {
-                fetchDocuments(eligible.map { it.id })
-                fetchAiSummary(details, eligible)
-            } else {
-                _aiSummary.value = "Based on the details provided, we couldn't find matching schemes currently. Please visit your nearest health center for personal counseling."
+            try {
+                val allSchemes = repository.getAllSchemes()
+                val eligible = engine.evaluateEligibility(details, allSchemes)
+                _eligibleSchemes.value = eligible
+
+                if (eligible.isNotEmpty()) {
+                    // Fetch documents inline so they're ready when isLoading goes false
+                    _documents.value = repository.getDocumentsForSchemes(eligible.map { it.id })
+                    // AI summary is fetched in background — doesn't block the results UI
+                    fetchAiSummary(details, eligible)
+                } else {
+                    _aiSummary.value = "Based on the details provided, we couldn't find matching schemes currently. Please visit your nearest health center for personal counseling."
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to load schemes. Please check your connection and try again."
+            } finally {
+                _isLoading.value = false
             }
-        }
-    }
-
-    private fun fetchDocuments(schemeIds: List<String>) {
-        viewModelScope.launch {
-            _documents.value = repository.getDocumentsForSchemes(schemeIds)
         }
     }
 
     fun searchHospitals(district: String) {
         viewModelScope.launch {
-            _hospitals.value = repository.searchHospitalsByDistrict(district)
+            _isHospitalLoading.value = true
+            _errorMessage.value = null
+            try {
+                _hospitals.value = repository.searchHospitalsByDistrict(district)
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to load hospitals. Please check your connection."
+            } finally {
+                _isHospitalLoading.value = false
+            }
         }
+    }
+
+    fun clearError() {
+        _errorMessage.value = null
     }
 
     private fun fetchAiSummary(details: FamilyDetails, schemes: List<Scheme>) {
         viewModelScope.launch {
-            _aiSummary.value = "Generating explanation..."
             try {
                 val schemeNames = schemes.joinToString { it.name }
                 val prompt = "A family has an annual income of ${details.annualIncome}, BPL status: ${details.isBpl}, occupation: ${details.occupation}. They are eligible for: $schemeNames. In 2-3 short, empathetic sentences, explain why these schemes are good for them and encourage them to use them. Do not use markdown."
-                
+
                 val request = ChatRequest(
                     messages = listOf(ChatMessage("user", prompt))
                 )
-                
-                // Note: Authorization header needs "Bearer " prefix
+
                 val response = RetrofitInstance.api.getChatCompletion("Bearer $groqApiKey", request)
                 if (response.choices.isNotEmpty()) {
                     _aiSummary.value = response.choices.first().message.content

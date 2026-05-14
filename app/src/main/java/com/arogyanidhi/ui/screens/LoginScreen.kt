@@ -1,6 +1,7 @@
 package com.arogyanidhi.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,11 +43,11 @@ fun LoginScreen(authViewModel: AuthViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // App Title
-        Text(
-            text = "🏥",
-            style = MaterialTheme.typography.displayLarge,
-            textAlign = TextAlign.Center
+        // App Logo
+        Image(
+            painter = painterResource(id = com.arogyanidhi.R.drawable.ic_app_logo),
+            contentDescription = "Arogya Nidhi Logo",
+            modifier = Modifier.size(96.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

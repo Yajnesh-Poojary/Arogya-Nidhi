@@ -7,6 +7,7 @@ import com.arogyanidhi.data.*
 import com.arogyanidhi.domain.EligibilityEngine
 import com.arogyanidhi.domain.FamilyDetails
 import com.arogyanidhi.network.*
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +26,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hospitals = MutableStateFlow<List<Hospital>>(emptyList())
     val hospitals: StateFlow<List<Hospital>> = _hospitals.asStateFlow()
 
+    private val _districts = MutableStateFlow<List<String>>(emptyList())
+    val districts: StateFlow<List<String>> = _districts.asStateFlow()
+
     private val _aiSummary = MutableStateFlow<String>("Generating explanation...")
     val aiSummary: StateFlow<String> = _aiSummary.asStateFlow()
 
@@ -40,13 +44,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    /** True when user has previously saved quiz results — used by MainActivity to skip quiz. */
+    private val _hasSavedResults = MutableStateFlow(false)
+    val hasSavedResults: StateFlow<Boolean> = _hasSavedResults.asStateFlow()
+
+    /** True while initial saved-results check is in progress. */
+    private val _isInitialLoading = MutableStateFlow(true)
+    val isInitialLoading: StateFlow<Boolean> = _isInitialLoading.asStateFlow()
+
     // Replace with your Groq API Key
     private val groqApiKey = "YOUR_GROQ_API_KEY"
 
     init {
-        // Seed Firestore with default data if empty
         viewModelScope.launch {
             repository.seedDataIfEmpty()
+            loadDistricts()
+            loadSavedResults()
+        }
+    }
+
+    private suspend fun loadDistricts() {
+        try {
+            _districts.value = repository.getDistinctDistricts()
+        } catch (_: Exception) {
+            // Districts are optional UI sugar — don't block on failure
+        }
+    }
+
+    /**
+     * Loads previously saved eligible schemes for the current user.
+     * If found, populates eligibleSchemes and documents so the results
+     * screen can display them immediately (skipping the quiz).
+     */
+    private suspend fun loadSavedResults() {
+        try {
+            val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+            val savedSchemes = repository.loadUserSchemes(userId)
+            if (savedSchemes.isNotEmpty()) {
+                _eligibleSchemes.value = savedSchemes
+                _documents.value = repository.getDocumentsForSchemes(savedSchemes.map { it.id })
+                _aiSummary.value = "Welcome back! Here are your eligible schemes from your last assessment."
+                _hasSavedResults.value = true
+            }
+        } catch (_: Exception) {
+            // No saved results — user will take the quiz
+        } finally {
+            _isInitialLoading.value = false
         }
     }
 
@@ -66,6 +109,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (eligible.isNotEmpty()) {
                     // Fetch documents inline so they're ready when isLoading goes false
                     _documents.value = repository.getDocumentsForSchemes(eligible.map { it.id })
+                    // Save to Firestore for next login
+                    val userId = FirebaseAuth.getInstance().currentUser?.uid
+                    if (userId != null) {
+                        repository.saveUserSchemes(userId, eligible)
+                        _hasSavedResults.value = true
+                    }
                     // AI summary is fetched in background — doesn't block the results UI
                     fetchAiSummary(details, eligible)
                 } else {
@@ -76,6 +125,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 _isLoading.value = false
             }
+        }
+    }
+
+    /** Clears saved results so the user can retake the quiz. */
+    fun clearSavedResults() {
+        viewModelScope.launch {
+            _hasSavedResults.value = false
+            _eligibleSchemes.value = emptyList()
+            _documents.value = emptyList()
+            _aiSummary.value = "Generating explanation..."
         }
     }
 
@@ -117,3 +176,4 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
+

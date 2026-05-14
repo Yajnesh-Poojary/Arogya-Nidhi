@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,12 +21,15 @@ fun ResultScreen(
     viewModel: MainViewModel,
     onNavigateToDocs: () -> Unit,
     onNavigateToHospitals: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    userEmail: String = "",
+    onLogout: () -> Unit = {}
 ) {
     val schemes by viewModel.eligibleSchemes.collectAsState()
     val aiSummary by viewModel.aiSummary.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    var showProfileMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -34,6 +38,43 @@ fun ResultScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showProfileMenu = true }) {
+                            Icon(
+                                Icons.Default.AccountCircle,
+                                contentDescription = "Profile",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showProfileMenu,
+                            onDismissRequest = { showProfileMenu = false }
+                        ) {
+                            if (userEmail.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            userEmail,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = { },
+                                    enabled = false
+                                )
+                                Divider()
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Sign Out") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    onLogout()
+                                }
+                            )
+                        }
                     }
                 }
             )

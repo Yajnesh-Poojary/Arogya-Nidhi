@@ -38,24 +38,11 @@ fun QuizScreen(onNavigateToResult: () -> Unit, viewModel: MainViewModel, onLogou
     val incomeHasError = step == 0 && incomeStr.isNotBlank() && incomeStr.toIntOrNull() == null
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "Find Your Health Schemes",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            IconButton(onClick = onLogout) {
-                Icon(
-                    Icons.Default.ExitToApp,
-                    contentDescription = "Logout",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        Text(
+            "Find Your Health Schemes",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = (step + 1) / totalSteps.toFloat(),

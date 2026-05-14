@@ -25,5 +25,7 @@ data class Hospital(
     val name: String = "",
     val district: String = "",
     val address: String = "",
-    val supportedSchemes: String = "" // Comma separated scheme IDs
+    val supportedSchemes: String = "", // Comma separated scheme IDs
+    val phoneNumber: String = "",
+    val websiteUrl: String = ""
 )
